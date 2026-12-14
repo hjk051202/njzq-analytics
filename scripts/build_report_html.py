@@ -195,7 +195,7 @@ def event_chart(ev, w=960, h=220):
 
 
 def model_diagram():
-    """附录的数据模型图：4 张维表 + 2 张事实表 + 6 个视图。"""
+    """附录的数据模型图：4 张维表 + 2 张事实表。"""
     def box(x, y, w, h, title, lines, fill="#ffffff"):
         out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{fill}" stroke="#c8c8c8"/>',
                f'<text x="{x+12}" y="{y+21}" font-size="12.5" font-weight="700" fill="#111111">{title}</text>']
@@ -207,7 +207,7 @@ def model_diagram():
         dash = ' stroke-dasharray="4 3"' if dashed else ''
         return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#aaaaaa" stroke-width="1.2"{dash}/>'
 
-    parts = ['<svg viewBox="0 0 960 470" xmlns="http://www.w3.org/2000/svg">']
+    parts = ['<svg viewBox="0 0 620 440" xmlns="http://www.w3.org/2000/svg">']
     parts.append(box(28, 18, 200, 56, "dim_branch", ["branch_id · branch_name", "province · staff_cnt"]))
     parts.append(box(28, 94, 200, 76, "dim_customer", ["customer_id · branch_id", "asset_tier · risk_level"]))
     parts.append(box(28, 190, 200, 76, "dim_product", ["product_code · product_type", "risk_level"]))
@@ -216,9 +216,6 @@ def model_diagram():
                      ["trade_id · trade_date", "customer_id · product_code", "side · amount · fee"]))
     parts.append(box(310, 230, 250, 120, "fact_holding",
                      ["stat_date · customer_id", "product_code · market_value"]))
-    parts.append(box(660, 50, 270, 300, "视图层（6 个视图）",
-                     ["v_customer_360", "v_customer_aum", "v_customer_trade",
-                      "v_branch_kpi", "v_monthly_metric", "v_product_penetration"], fill="#f6f6f4"))
 
     # dim_branch -> dim_customer（雪花：营业部经客户关联）
     parts.append(link(128, 74, 128, 94))
@@ -231,13 +228,10 @@ def model_diagram():
     parts.append(link(228, 300, 310, 160, dashed=True))
     parts.append(link(228, 322, 310, 330, dashed=True))
 
-    # 事实表 -> 视图层
-    parts.append(link(560, 130, 660, 150))
-    parts.append(link(560, 290, 660, 250))
-    parts.append('<text x="566" y="142" font-size="10" fill="#888888">统一口径</text>')
-
     parts.append('<text x="28" y="392" font-size="10.5" fill="#888888">'
-                 '实线：字段直接关联；虚线：由日期派生（substr(trade_date/stat_date,1,7) 得到月份）。'
+                 '实线：字段直接关联；虚线：月份由日期派生（substr(...,1,7)）。'
+                 '</text>')
+    parts.append('<text x="28" y="412" font-size="10.5" fill="#888888">'
                  'dim_branch 经 dim_customer.branch_id 关联。'
                  '</text>')
     parts.append('</svg>')
@@ -834,7 +828,7 @@ def main() -> None:
   <h2><i>附录</i></h2>
   <p class="sub">数据模型与 2025 年公开披露数据</p>
   <div style="break-inside:avoid;page-break-inside:avoid">
-    <div class="cap">图 3 · 数据模型：4 张维表 + 2 张事实表 + 6 个视图</div>
+    <div class="cap">图 3 · 数据模型：4 张维表 + 2 张事实表</div>
     {model_diagram()}
   </div>
   <div class="card">
