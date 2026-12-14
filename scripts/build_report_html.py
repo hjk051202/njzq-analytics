@@ -221,7 +221,7 @@ def model_diagram():
                       "v_branch_kpi", "v_monthly_metric", "v_product_penetration"], fill="#f6f6f4"))
 
     # dim_branch -> dim_customer（雪花：营业部经客户关联）
-    parts.append(link(128, 74, 128, 94, dashed=True))
+    parts.append(link(128, 74, 128, 94))
 
     # 维表 -> 两张事实表
     parts.append(link(228, 120, 310, 90))
@@ -237,7 +237,7 @@ def model_diagram():
     parts.append('<text x="566" y="142" font-size="10" fill="#888888">统一口径</text>')
 
     parts.append('<text x="28" y="392" font-size="10.5" fill="#888888">'
-                 '事实表通过 customer_id / product_code 关联维表；月份由 trade_date / stat_date 派生；'
+                 '实线：字段直接关联；虚线：由日期派生（substr(trade_date/stat_date,1,7) 得到月份）。'
                  'dim_branch 经 dim_customer.branch_id 关联。'
                  '</text>')
     parts.append('</svg>')
@@ -512,7 +512,7 @@ def main() -> None:
   <div class="tag">NANJING SECURITIES · 财富管理客户经营分析</div>
   <h1>南京证券客户经营分析：基于 8 万户客户样本的量化分析</h1>
 </header>
-<nav><a href="#overview">概览</a><a href="#p1">① 流失</a><a href="#p2">② 渗透</a><a href="#p3">③ 定价</a><a href="#p4">④ 合规</a><a href="#exp">实验</a><a href="#priority">落地</a><a href="#appendix">口径说明</a></nav>
+<nav><a href="#overview">概览</a><a href="#p1">① 流失</a><a href="#p2">② 渗透</a><a href="#p3">③ 定价</a><a href="#p4">④ 合规</a><a href="#exp">实验</a><a href="#priority">落地</a><a href="#appendix">附录</a></nav>
 
 <section id="overview">
   <div class="card">
@@ -838,8 +838,8 @@ def main() -> None:
 </section>
 
 <section id="appendix">
-  <h2><i>附录</i>口径说明</h2>
-  <p class="sub">经纪业务相关的公开披露口径</p>
+  <h2><i>附录</i></h2>
+  <p class="sub">数据模型与 2025 年公开披露数据</p>
   <div style="break-inside:avoid;page-break-inside:avoid">
     <div class="cap">图 3 · 数据模型：4 张维表 + 2 张事实表 + 6 个视图</div>
     {model_diagram()}
