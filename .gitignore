@@ -1,0 +1,23 @@
+﻿# 数据与缓存（体积大或可再生，不入库）
+data/raw/html/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/processed/*.csv
+data/processed/*.txt
+data/_annual.txt
+data/_edgeprofile/
+data/edgeprof/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# 环境与编辑器
+.env
+.vscode/
+.idea/
+.DS_Store

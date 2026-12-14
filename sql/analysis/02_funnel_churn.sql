@@ -1,0 +1,40 @@
+-- ============================================================
+-- 专题二：转化漏斗与流失（2 个查询）
+-- 面试考点：多表关联、条件聚合、月份维表做时间窗
+-- ============================================================
+
+-- Q1 转化漏斗：开户 → 首笔交易 → 首笔基金申购
+SELECT (SELECT COUNT(*) FROM dim_customer)                    AS 开户客户数,
+       COUNT(DISTINCT c.customer_id)                          AS 有交易客户数,
+       COUNT(DISTINCT CASE WHEN p.product_type IN ('公募基金', 'ETF')
+                           THEN t.customer_id END)            AS 基金客户数,
+       ROUND(COUNT(DISTINCT c.customer_id) * 100.0
+             / (SELECT COUNT(*) FROM dim_customer), 2)        AS 交易转化率,
+       ROUND(COUNT(DISTINCT CASE WHEN p.product_type IN ('公募基金', 'ETF')
+                                 THEN t.customer_id END) * 100.0
+             / NULLIF(COUNT(DISTINCT c.customer_id), 0), 2)   AS 基金转化率
+FROM dim_customer c
+JOIN fact_trade t   ON t.customer_id = c.customer_id
+JOIN dim_product p  ON p.product_code = t.product_code;
+
+-- Q2 流失高危名单：曾交易过 + 连续 3 个完整月无交易 + 资产低于 5 万
+--    注意"曾交易过"：不加这个条件，从未激活的睡眠户会和真流失混在一起
+WITH last_act AS (
+    SELECT customer_id, MAX(substr(trade_date, 1, 7)) AS last_month
+    FROM fact_trade
+    GROUP BY customer_id
+), mx AS (
+    SELECT MAX(month_seq) AS max_seq FROM dim_month
+)
+SELECT v.branch_name                                          AS 营业部,
+       COUNT(*)                                               AS 高危客户数,
+       ROUND(SUM(v.aum), 2)                                   AS 涉及资产,
+       ROUND(AVG(v.aum), 2)                                   AS 户均资产
+FROM v_customer_360 v
+JOIN last_act la ON la.customer_id = v.customer_id
+LEFT JOIN dim_month lm ON lm.month_id = la.last_month
+WHERE v.aum < 50000
+  AND lm.month_seq <= (SELECT max_seq FROM mx) - 3
+GROUP BY v.branch_name
+ORDER BY 高危客户数 DESC
+LIMIT 15;

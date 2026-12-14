@@ -1,0 +1,27 @@
+# ---- 核心 ----
+pandas>=2.0
+numpy>=1.26
+
+# ---- 爬虫（只用标准库 urllib + lxml 也可跑，这两个是可选的增强）----
+lxml>=5.0
+requests>=2.31
+
+# ---- 数据库 ----
+# SQLite 用 Python 标准库，无需安装；MySQL 需要下面两个
+SQLAlchemy>=2.0
+PyMySQL>=1.1
+
+# ---- 可视化 / 看板 ----
+streamlit>=1.32
+plotly>=5.20
+
+# ---- 统计（专题 4：DID 可用 statsmodels 做显著性检验）----
+statsmodels>=0.14
+scipy>=1.11
+
+# ---- 配置 / 工具 ----
+PyYAML>=6.0
+python-dotenv>=1.0
+
+# ---- 可选：真实行情 ----
+# akshare>=1.12
