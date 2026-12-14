@@ -203,32 +203,42 @@ def model_diagram():
             out.append(f'<text x="{x+12}" y="{y+40+i*15}" font-size="10.5" fill="#666666">{ln}</text>')
         return "".join(out)
 
+    def link(x1, y1, x2, y2, dashed=False):
+        dash = ' stroke-dasharray="4 3"' if dashed else ''
+        return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#aaaaaa" stroke-width="1.2"{dash}/>'
+
     parts = ['<svg viewBox="0 0 960 470" xmlns="http://www.w3.org/2000/svg">']
-    parts.append(box(28, 24, 200, 58, "dim_branch", ["branch_id · branch_name", "province · staff_cnt"]))
-    parts.append(box(28, 100, 200, 76, "dim_customer", ["customer_id · branch_id", "asset_tier · risk_level"]))
-    parts.append(box(28, 196, 200, 76, "dim_product", ["product_code · product_type", "risk_level"]))
-    parts.append(box(28, 292, 200, 58, "dim_month", ["month_id · month_seq"]))
-    parts.append(box(310, 60, 250, 140, "fact_trade", ["trade_id · trade_date","customer_id · product_code",
-                                                      "side · amount · fee"]))
-    parts.append(box(310, 240, 250, 120, "fact_holding", ["stat_date · customer_id", "product_code · market_value"]))
-    parts.append(box(660, 60, 270, 300, "视图层（6 个视图）",
+    parts.append(box(28, 18, 200, 56, "dim_branch", ["branch_id · branch_name", "province · staff_cnt"]))
+    parts.append(box(28, 94, 200, 76, "dim_customer", ["customer_id · branch_id", "asset_tier · risk_level"]))
+    parts.append(box(28, 190, 200, 76, "dim_product", ["product_code · product_type", "risk_level"]))
+    parts.append(box(28, 286, 200, 56, "dim_month", ["month_id · month_seq"]))
+    parts.append(box(310, 50, 250, 140, "fact_trade",
+                     ["trade_id · trade_date", "customer_id · product_code", "side · amount · fee"]))
+    parts.append(box(310, 230, 250, 120, "fact_holding",
+                     ["stat_date · customer_id", "product_code · market_value"]))
+    parts.append(box(660, 50, 270, 300, "视图层（6 个视图）",
                      ["v_customer_360", "v_customer_aum", "v_customer_trade",
                       "v_branch_kpi", "v_monthly_metric", "v_product_penetration"], fill="#f6f6f4"))
 
-    # 维表 → 事实表
-    for y1, y2 in ((136, 100), (232, 140), (320, 280)):
-        parts.append(f'<line x1="228" y1="{y1}" x2="310" y2="{y2}" stroke="#aaaaaa" stroke-width="1.2"/>')
-    parts.append('<text x="232" y="128" font-size="10" fill="#888888">customer_id</text>')
-    parts.append('<text x="232" y="224" font-size="10" fill="#888888">product_code</text>')
-    parts.append('<text x="232" y="312" font-size="10" fill="#888888">month_id</text>')
+    # dim_branch -> dim_customer（雪花：营业部经客户关联）
+    parts.append(link(128, 74, 128, 94, dashed=True))
 
-    # 事实表 → 视图层
-    parts.append('<line x1="560" y1="140" x2="660" y2="160" stroke="#aaaaaa" stroke-width="1.2"/>')
-    parts.append('<line x1="560" y1="300" x2="660" y2="260" stroke="#aaaaaa" stroke-width="1.2"/>')
-    parts.append('<text x="566" y="150" font-size="10" fill="#888888">统一口径</text>')
+    # 维表 -> 两张事实表
+    parts.append(link(228, 120, 310, 90))
+    parts.append(link(228, 150, 310, 250))
+    parts.append(link(228, 216, 310, 140))
+    parts.append(link(228, 250, 310, 300))
+    parts.append(link(228, 300, 310, 160, dashed=True))
+    parts.append(link(228, 322, 310, 330, dashed=True))
+
+    # 事实表 -> 视图层
+    parts.append(link(560, 130, 660, 150))
+    parts.append(link(560, 290, 660, 250))
+    parts.append('<text x="566" y="142" font-size="10" fill="#888888">统一口径</text>')
 
     parts.append('<text x="28" y="392" font-size="10.5" fill="#888888">'
-                 '事实表通过 customer_id / product_code / month_id 关联维表；dim_branch 经 dim_customer.branch_id 关联。'
+                 '事实表通过 customer_id / product_code 关联维表；月份由 trade_date / stat_date 派生；'
+                 'dim_branch 经 dim_customer.branch_id 关联。'
                  '</text>')
     parts.append('</svg>')
     return "".join(parts)
@@ -405,12 +415,6 @@ def main() -> None:
         FROM v_customer_360 v JOIN la ON la.customer_id=v.customer_id
         LEFT JOIN dim_month m ON m.month_id=la.lm
         WHERE m.month_seq<=(SELECT s FROM mx)-3""").fetchone()
-    churn_branch = q(conn, """WITH la AS (SELECT customer_id, MAX(substr(trade_date,1,7)) lm
-        FROM fact_trade GROUP BY 1), mx AS (SELECT MAX(month_seq) s FROM dim_month)
-        SELECT v.branch_name b, COUNT(*) n, SUM(v.aum) amt FROM v_customer_360 v
-        JOIN la ON la.customer_id=v.customer_id LEFT JOIN dim_month m ON m.month_id=la.lm
-        WHERE m.month_seq<=(SELECT s FROM mx)-3
-        GROUP BY 1 ORDER BY amt DESC LIMIT 8""")
     tier_churn = q(conn, """WITH la AS (SELECT customer_id, MAX(substr(trade_date,1,7)) lm
         FROM fact_trade GROUP BY 1), mx AS (SELECT MAX(month_seq) s FROM dim_month)
         SELECT v.asset_tier t, COUNT(*) total,
@@ -496,9 +500,6 @@ def main() -> None:
     mis_rows = "".join(
         f'<tr><td>{r["lv"]}</td><td class="num">{r["tot"]:,}</td><td class="num">{r["bad"]:,}</td>'
         f'<td class="num">{(r["bad"]/r["tot"]*100 if r["tot"] else 0):.2f}%</td></tr>' for r in mis)
-    churn_rows = "".join(
-        f'<tr><td>{r["b"]}</td><td class="num">{r["n"]:,}</td><td class="num">{r["amt"]/1e4:,.0f}</td></tr>'
-        for r in churn_branch)
 
 
     ab = json.loads(AB_JSON.read_text(encoding="utf-8")) if AB_JSON.exists() else None
