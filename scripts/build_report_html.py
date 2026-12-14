@@ -194,6 +194,46 @@ def event_chart(ev, w=960, h=220):
 
 
 
+def model_diagram():
+    """附录的数据模型图：4 张维表 + 2 张事实表 + 6 个视图。"""
+    def box(x, y, w, h, title, lines, fill="#ffffff"):
+        out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{fill}" stroke="#c8c8c8"/>',
+               f'<text x="{x+12}" y="{y+21}" font-size="12.5" font-weight="700" fill="#111111">{title}</text>']
+        for i, ln in enumerate(lines):
+            out.append(f'<text x="{x+12}" y="{y+40+i*15}" font-size="10.5" fill="#666666">{ln}</text>')
+        return "".join(out)
+
+    parts = ['<svg viewBox="0 0 960 470" xmlns="http://www.w3.org/2000/svg">']
+    parts.append(box(28, 24, 200, 58, "dim_branch", ["branch_id · branch_name", "province · staff_cnt"]))
+    parts.append(box(28, 100, 200, 76, "dim_customer", ["customer_id · branch_id", "asset_tier · risk_level"]))
+    parts.append(box(28, 196, 200, 76, "dim_product", ["product_code · product_type", "risk_level"]))
+    parts.append(box(28, 292, 200, 58, "dim_month", ["month_id · month_seq"]))
+    parts.append(box(310, 60, 250, 140, "fact_trade", ["trade_id · trade_date","customer_id · product_code",
+                                                      "side · amount · fee"]))
+    parts.append(box(310, 240, 250, 120, "fact_holding", ["stat_date · customer_id", "product_code · market_value"]))
+    parts.append(box(660, 60, 270, 300, "视图层（6 个视图）",
+                     ["v_customer_360", "v_customer_aum", "v_customer_trade",
+                      "v_branch_kpi", "v_monthly_metric", "v_product_penetration"], fill="#f6f6f4"))
+
+    # 维表 → 事实表
+    for y1, y2 in ((136, 100), (232, 140), (320, 280)):
+        parts.append(f'<line x1="228" y1="{y1}" x2="310" y2="{y2}" stroke="#aaaaaa" stroke-width="1.2"/>')
+    parts.append('<text x="232" y="128" font-size="10" fill="#888888">customer_id</text>')
+    parts.append('<text x="232" y="224" font-size="10" fill="#888888">product_code</text>')
+    parts.append('<text x="232" y="312" font-size="10" fill="#888888">month_id</text>')
+
+    # 事实表 → 视图层
+    parts.append('<line x1="560" y1="140" x2="660" y2="160" stroke="#aaaaaa" stroke-width="1.2"/>')
+    parts.append('<line x1="560" y1="300" x2="660" y2="260" stroke="#aaaaaa" stroke-width="1.2"/>')
+    parts.append('<text x="566" y="150" font-size="10" fill="#888888">统一口径</text>')
+
+    parts.append('<text x="28" y="392" font-size="10.5" fill="#888888">'
+                 '事实表通过 customer_id / product_code / month_id 关联维表；dim_branch 经 dim_customer.branch_id 关联。'
+                 '</text>')
+    parts.append('</svg>')
+    return "".join(parts)
+
+
 def build_ab(ab: dict) -> str:
     """渲染实验一节（新客/转户促销）。"""
     d = ab["design"]
@@ -799,6 +839,10 @@ def main() -> None:
 <section id="appendix">
   <h2><i>附录</i>口径说明</h2>
   <p class="sub">经纪业务相关的公开披露口径</p>
+  <div style="break-inside:avoid;page-break-inside:avoid">
+    <div class="cap">图 3 · 数据模型：4 张维表 + 2 张事实表 + 6 个视图</div>
+    {model_diagram()}
+  </div>
   <div class="card">
     <div class="cap">表 9 · 南京证券 2025 年关键披露数据</div>
     <table>
