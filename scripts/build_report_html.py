@@ -352,15 +352,8 @@ def build_ab(ab: dict) -> str:
         {year_rows}
       </tbody>
     </table>
-
-    <div class="cap">表 10 · 留存率敏感性</div>
-    <table>
-      <thead><tr><th>年留存率</th>{sens_head}</tr></thead>
-      <tbody>
-        <tr><td>回收比例</td>{sens_cells}</tr>
-      </tbody>
-    </table>
-    <div class="cap">表 12 · 二维敏感性：交易持续性 × 年留存率（回收比例）</div>
+    <div class="out">下表测算的是<b>终身回收率</b>：终身增量佣金收入 ÷ 首年让利，100% 表示刚好回本，低于 100% 就是收不回。</div>
+    <div class="cap">表 12 · 二维敏感性：交易持续性 × 年留存率（终身回收率）</div>
     <table>
       <thead><tr><th>持续性 / 年留存</th><th>60%</th><th>70%</th><th>80%</th><th>85%</th></tr></thead>
       <tbody>
